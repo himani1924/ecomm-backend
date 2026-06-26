@@ -9,6 +9,11 @@ const {
   verifyOAuthState,
 } = require("../../shared/auth/oauthState");
 
+function redirectOAuthError(res, reason) {
+  const params = new URLSearchParams({ auth: "error", reason });
+  return res.redirect(`${config.frontendUrl}?${params.toString()}`);
+}
+
 function setUserSession(res, user) {
   setAuthCookie(res, {
     userId: user.id,
@@ -26,15 +31,24 @@ function googleLogin(req, res) {
 async function callback(req, res) {
   const { code, state, error } = req.query;
 
-  clearOAuthStateCookie(res);
+  if (error) {
+    clearOAuthStateCookie(res);
+    const reason =
+      error === "access_denied" ? "access_denied" : "google_auth_error";
+    return redirectOAuthError(res, reason);
+  }
 
-  if (error || !code || !state) {
-    return res.redirect(`${config.frontendUrl}?auth=error`);
+  if (!code || !state) {
+    clearOAuthStateCookie(res);
+    return redirectOAuthError(res, "missing_params");
   }
 
   if (!verifyOAuthState(req, state)) {
-    return res.redirect(`${config.frontendUrl}?auth=error`);
+    clearOAuthStateCookie(res);
+    return redirectOAuthError(res, "state_mismatch");
   }
+
+  clearOAuthStateCookie(res);
 
   try {
     const user = await authService.handleGoogleCallback(code);
@@ -46,7 +60,7 @@ async function callback(req, res) {
     if (config.nodeEnv !== "production") {
       console.error("OAuth callback error:", err.message);
     }
-    return res.redirect(`${config.frontendUrl}?auth=error`);
+    return redirectOAuthError(res, "token_exchange_failed");
   }
 }
 

@@ -39,7 +39,10 @@ async function exchangeCodeForTokens(code) {
   });
 
   if (!response.ok) {
-    throw new Error("Failed to exchange authorization code");
+    const err = await response.json().catch(() => ({}));
+    throw new Error(
+      err.error_description || "Failed to exchange authorization code"
+    );
   }
 
   return response.json();

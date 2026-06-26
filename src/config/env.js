@@ -24,7 +24,7 @@ const config = {
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
   oauthCallbackUrl:
     process.env.OAUTH_CALLBACK_URL ||
-    "http://localhost:4000/api/auth/callback",
+    "http://localhost:4000/auth/google/callback",
   frontendUrl: process.env.FRONTEND_URL || "http://localhost:3000",
   adminEmails: (process.env.ADMIN_EMAILS || "")
     .split(",")
