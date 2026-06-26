@@ -45,6 +45,18 @@ async function findById(id) {
   return result.rows[0] || null;
 }
 
+async function findByIds(ids) {
+  if (ids.length === 0) {
+    return [];
+  }
+
+  const result = await pool.query(
+    `SELECT ${PRODUCT_COLUMNS} FROM products WHERE id = ANY($1::int[])`,
+    [ids]
+  );
+  return result.rows;
+}
+
 async function create({ name, description, price, category }) {
   const result = await pool.query(
     `INSERT INTO products (name, description, price, category)
@@ -81,6 +93,7 @@ async function remove(id) {
 module.exports = {
   findAll,
   findById,
+  findByIds,
   create,
   update,
   remove,
