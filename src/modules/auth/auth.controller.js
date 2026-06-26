@@ -1,6 +1,6 @@
 const config = require("../../config/env");
 const authService = require("./auth.service");
-const { success } = require("../../shared/apiResponse");
+const { success, failure } = require("../../shared/apiResponse");
 const { setAuthCookie, clearAuthCookie } = require("../../shared/auth/jwt");
 const {
   generateState,
@@ -9,7 +9,15 @@ const {
   verifyOAuthState,
 } = require("../../shared/auth/oauthState");
 
-function login(req, res) {
+function setUserSession(res, user) {
+  setAuthCookie(res, {
+    userId: user.id,
+    email: user.email,
+    role: user.role,
+  });
+}
+
+function googleLogin(req, res) {
   const state = generateState();
   setOAuthStateCookie(res, state);
   res.redirect(authService.getGoogleAuthUrl(state));
@@ -31,11 +39,7 @@ async function callback(req, res) {
   try {
     const user = await authService.handleGoogleCallback(code);
 
-    setAuthCookie(res, {
-      userId: user.id,
-      email: user.email,
-      role: user.role,
-    });
+    setUserSession(res, user);
 
     return res.redirect(`${config.frontendUrl}?auth=success`);
   } catch (err) {
@@ -59,4 +63,37 @@ function logout(req, res) {
   return success(res, { loggedOut: true });
 }
 
-module.exports = { login, callback, me, logout };
+async function signup(req, res, next) {
+  try {
+    const user = await authService.signup(req.body);
+    setUserSession(res, user);
+    return success(res, user, 201);
+  } catch (err) {
+    if (err.status) {
+      return failure(res, err.message, err.status);
+    }
+    return next(err);
+  }
+}
+
+async function loginWithPassword(req, res, next) {
+  try {
+    const user = await authService.loginWithPassword(req.body);
+    setUserSession(res, user);
+    return success(res, user);
+  } catch (err) {
+    if (err.status) {
+      return failure(res, err.message, err.status);
+    }
+    return next(err);
+  }
+}
+
+module.exports = {
+  googleLogin,
+  callback,
+  me,
+  logout,
+  signup,
+  loginWithPassword,
+};
